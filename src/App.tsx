@@ -20,6 +20,7 @@ import { Footer } from "./components/Footer";
 import { CartDrawer } from "./components/CartDrawer";
 import { FloatingControls } from "./components/FloatingControls";
 import { LoadingScreen } from "./components/LoadingScreen";
+import { ChatBot } from "./components/ChatBot";
 
 const CART_STORAGE_KEY = "khabbi_sajji_cart_v1";
 
@@ -170,6 +171,7 @@ export default function App() {
         />
 
         <FloatingControls />
+        <ChatBot />
       </div>
     </MotionConfig>
   );

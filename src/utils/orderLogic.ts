@@ -18,6 +18,7 @@ export interface OrderCustomer {
   name: string;
   phone: string;
   address: string;
+  note?: string;
 }
 
 export interface ReservationInput {
@@ -113,17 +114,49 @@ export function buildWhatsAppOrderMessage(
   });
 
   const total = formatPKR(calculateCartSubtotal(items));
-  const addressPart =
-    customer.orderType === "Delivery"
-      ? ` | Address: ${customer.address.trim() || "Not provided"}`
-      : "";
+  const customerName = customer.name.trim() || "Guest";
+  const customerPhone = customer.phone.trim() || "Not provided";
+  const note = customer.note?.trim();
 
+  if (customer.orderType === "Dine-in") {
+    const msg = [
+      "Hello Khabbi Sajji! I'd like to place a Dine-in order:",
+      ...lines,
+      `Total: ${total}`,
+      "Order type: Dine-in (Bahria Orchard branch)",
+      `Name: ${customerName}`,
+      `Phone: ${customerPhone}`,
+    ];
+    if (note) {
+      msg.push(`Note: ${note}`);
+    }
+    return msg.join("\n");
+  }
+
+  if (customer.orderType === "Takeaway") {
+    const msg = [
+      "Hello Khabbi Sajji! I'd like to place a Takeaway order:",
+      ...lines,
+      `Total: ${total}`,
+      "Order type: Takeaway (Pickup at Bahria Orchard branch)",
+      `Name: ${customerName}`,
+      `Phone: ${customerPhone}`,
+    ];
+    if (note) {
+      msg.push(`Pickup note: ${note}`);
+    }
+    return msg.join("\n");
+  }
+
+  const customerAddress = customer.address.trim() || "Not provided";
   return [
-    "Hello Khabbi Sajji! I'd like to order:",
+    "Hello Khabbi Sajji! I'd like to place a Delivery order:",
     ...lines,
     `Total: ${total}`,
-    `Order type: ${customer.orderType}`,
-    `Name: ${customer.name.trim() || "Guest"} | Phone: ${customer.phone.trim() || "Not provided"}${addressPart}`,
+    "Order type: Delivery",
+    `Name: ${customerName}`,
+    `Phone: ${customerPhone}`,
+    `Address: ${customerAddress}`,
   ].join("\n");
 }
 

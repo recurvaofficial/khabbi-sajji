@@ -34,6 +34,7 @@ export function CartDrawer({
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
+  const [note, setNote] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedUrl, setSubmittedUrl] = useState<string | null>(null);
 
@@ -64,7 +65,8 @@ export function CartDrawer({
       orderType,
       name,
       phone,
-      address,
+      address: orderType === "Delivery" ? address : "",
+      note: orderType === "Delivery" ? undefined : note,
     });
     setSubmittedUrl(url);
   };
@@ -217,6 +219,7 @@ export function CartDrawer({
                         type="button"
                         onClick={() => {
                           setOrderType(type);
+                          setErrorMsg(null);
                           setSubmittedUrl(null);
                         }}
                         className={`min-h-[44px] rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
@@ -266,7 +269,7 @@ export function CartDrawer({
                   </div>
                 </div>
 
-                {orderType === "Delivery" && (
+                {orderType === "Delivery" ? (
                   <div>
                     <label htmlFor="cart-address" className="sr-only">
                       Delivery Address
@@ -277,9 +280,32 @@ export function CartDrawer({
                       value={address}
                       onChange={(e) => {
                         setAddress(e.target.value);
+                        setErrorMsg(null);
                         setSubmittedUrl(null);
                       }}
                       placeholder="House / Street / Block in Bahria Orchard"
+                      className="min-h-[44px] w-full rounded-[8px] border border-[#F5EBDD]/15 bg-[#14100E] px-3.5 text-sm text-[#F5EBDD] placeholder:text-[#F5EBDD]/40 focus:border-[#F2A71B] focus:outline-none"
+                    />
+                  </div>
+                ) : (
+                  <div>
+                    <label htmlFor="cart-note" className="sr-only">
+                      {orderType === "Dine-in" ? "Dine-in note" : "Pickup note"}
+                    </label>
+                    <input
+                      id="cart-note"
+                      type="text"
+                      value={note}
+                      onChange={(e) => {
+                        setNote(e.target.value);
+                        setErrorMsg(null);
+                        setSubmittedUrl(null);
+                      }}
+                      placeholder={
+                        orderType === "Dine-in"
+                          ? "Arrival time or guests (optional)"
+                          : "Pickup time or note (optional)"
+                      }
                       className="min-h-[44px] w-full rounded-[8px] border border-[#F5EBDD]/15 bg-[#14100E] px-3.5 text-sm text-[#F5EBDD] placeholder:text-[#F5EBDD]/40 focus:border-[#F2A71B] focus:outline-none"
                     />
                   </div>
@@ -306,7 +332,7 @@ export function CartDrawer({
                     className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#B3141B] px-5 py-3 text-sm font-semibold text-[#F5EBDD] hover:bg-[#961016] transition-colors"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    <span>Send Order on WhatsApp</span>
+                    <span>Send {orderType} Order on WhatsApp</span>
                   </a>
                 ) : (
                   <button
@@ -314,7 +340,7 @@ export function CartDrawer({
                     className="flex min-h-[44px] w-full items-center justify-center gap-2 rounded-[8px] bg-[#B3141B] px-5 py-3 text-sm font-semibold text-[#F5EBDD] hover:bg-[#961016] transition-colors cursor-pointer"
                   >
                     <MessageCircle className="h-4 w-4" aria-hidden="true" />
-                    <span>Prepare WhatsApp Order</span>
+                    <span>Prepare {orderType} Order</span>
                   </button>
                 )}
               </form>

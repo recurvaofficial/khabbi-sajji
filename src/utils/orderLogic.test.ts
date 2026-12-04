@@ -59,7 +59,7 @@ test("per-kg fish items step by 0.5 kg and compute subtotal accurately", () => {
   assert.equal(calculateCartSubtotal(cart), 3998);
 });
 
-test("buildWhatsAppOrderMessage matches required format and URL encodes to wa.me/923258848373", () => {
+test("buildWhatsAppOrderMessage distinguishes Dine-in, Takeaway, and Delivery and encodes to wa.me/923258848373", () => {
   const items = [
     {
       id: "half-sajji",
@@ -75,27 +75,49 @@ test("buildWhatsAppOrderMessage matches required format and URL encodes to wa.me
       qty: 2,
     },
   ];
-  const msg = buildWhatsAppOrderMessage(items, {
+
+  const deliveryMsg = buildWhatsAppOrderMessage(items, {
     orderType: "Delivery",
     name: "Ali",
     phone: "0325-8848373",
     address: "House 12, Block A, Bahria Orchard",
   });
-  assert.match(msg, /Hello Khabbi Sajji! I'd like to order:/);
-  assert.match(msg, /• 1x Half Sajji \(Traditional\) – Rs 1,450/);
-  assert.match(msg, /• 2x Roghni Naan – Rs 290/);
-  assert.match(msg, /Total: Rs 1,740/);
-  assert.match(msg, /Order type: Delivery/);
-  assert.match(msg, /Address: House 12, Block A, Bahria Orchard/);
+  assert.match(deliveryMsg, /Hello Khabbi Sajji! I'd like to place a Delivery order:/);
+  assert.match(deliveryMsg, /• 1x Half Sajji \(Traditional\) – Rs 1,450/);
+  assert.match(deliveryMsg, /• 2x Roghni Naan – Rs 290/);
+  assert.match(deliveryMsg, /Total: Rs 1,740/);
+  assert.match(deliveryMsg, /Order type: Delivery/);
+  assert.match(deliveryMsg, /Name: Ali/);
+  assert.match(deliveryMsg, /Phone: 0325-8848373/);
+  assert.match(deliveryMsg, /Address: House 12, Block A, Bahria Orchard/);
 
-  const url = buildWhatsAppOrderUrl(items, {
+  const dineInMsg = buildWhatsAppOrderMessage(items, {
+    orderType: "Dine-in",
+    name: "Sara",
+    phone: "0300-1112233",
+    address: "",
+    note: "Arriving at 8:30 PM, 4 guests",
+  });
+  assert.match(dineInMsg, /Hello Khabbi Sajji! I'd like to place a Dine-in order:/);
+  assert.match(dineInMsg, /Order type: Dine-in \(Bahria Orchard branch\)/);
+  assert.match(dineInMsg, /Name: Sara/);
+  assert.match(dineInMsg, /Phone: 0300-1112233/);
+  assert.match(dineInMsg, /Note: Arriving at 8:30 PM, 4 guests/);
+  assert.ok(!dineInMsg.includes("Address:"));
+
+  const takeawayUrl = buildWhatsAppOrderUrl(items, {
     orderType: "Takeaway",
     name: "Ali",
     phone: "03258848373",
     address: "",
+    note: "Pickup in 30 mins",
   });
-  assert.ok(url.startsWith("https://wa.me/923258848373?text="));
-  assert.ok(!url.includes("Address:"));
+  assert.ok(takeawayUrl.startsWith("https://wa.me/923258848373?text="));
+  const decodedTakeaway = decodeURIComponent(takeawayUrl.split("text=")[1]);
+  assert.match(decodedTakeaway, /Hello Khabbi Sajji! I'd like to place a Takeaway order:/);
+  assert.match(decodedTakeaway, /Order type: Takeaway \(Pickup at Bahria Orchard branch\)/);
+  assert.match(decodedTakeaway, /Pickup note: Pickup in 30 mins/);
+  assert.ok(!decodedTakeaway.includes("Address:"));
 });
 
 test("Pakistani phone and 2 PM - 2 AM reservation validation works strictly", () => {
