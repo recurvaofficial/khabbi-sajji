@@ -1,0 +1,56 @@
+@import "tailwindcss";
+
+@theme {
+  --font-heading: "Baloo 2", system-ui, sans-serif;
+  --font-sans: "DM Sans", system-ui, sans-serif;
+  --color-bg: #14100e;
+  --color-surface: #1d1714;
+  --color-text: #f5ebdd;
+  --color-primary: #b3141b;
+  --color-amber: #f2a71b;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    scroll-behavior: smooth;
+    background-color: #14100e;
+    color: #f5ebdd;
+  }
+
+  body {
+    background-color: #14100e;
+    color: #f5ebdd;
+    overflow-x: hidden;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    font-family: var(--font-heading);
+  }
+}
+
+.font-heading {
+  font-family: "Baloo 2", system-ui, sans-serif;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+}
