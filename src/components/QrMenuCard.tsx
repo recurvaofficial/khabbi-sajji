@@ -178,10 +178,8 @@ export function QrMenuCard() {
               className="min-h-[44px] w-full rounded-[8px] border border-[#F5EBDD]/15 bg-[#14100E] px-3.5 text-sm text-[#F5EBDD] placeholder:text-[#F5EBDD]/40 focus:border-[#F2A71B] focus:outline-none"
             />
             {initial.isDevPreview && (
-              <p className="text-xs leading-relaxed text-[#F2A71B]/90">
-                Note: Private developer preview links return 403 on phones. Use{" "}
-                <strong>Share App</strong> / <strong>Deploy</strong> so the public link
-                above works, or paste your live domain here.
+              <p className="text-xs leading-relaxed text-[#F5EBDD]/65">
+                Paste your live website domain above if you want printed QR cards to point to a custom URL.
               </p>
             )}
           </div>

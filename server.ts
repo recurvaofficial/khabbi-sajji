@@ -12,7 +12,13 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-app.use(express.json());
+app.use(express.json({ limit: "1mb" }));
+app.use((err: any, _req: express.Request, res: express.Response, next: express.NextFunction) => {
+  if (err && err.type === "entity.parse.failed") {
+    return res.status(400).json({ error: "Invalid JSON request body." });
+  }
+  next(err);
+});
 
 function buildMenuSummary(): string {
   const lines: string[] = [];
@@ -175,37 +181,91 @@ function normalizeContents(
   return contents;
 }
 
-async function generateWithRetry(
+function extractApiErrorInfo(err: any): {
+  code: number;
+  apiStatus: string;
+  message: string;
+} {
+  let code = Number(err?.status ?? err?.code) || 500;
+  let apiStatus = "";
+  let message = String(err?.message || "");
+
+  if (message.trim().startsWith("{")) {
+    try {
+      const parsed = JSON.parse(message);
+      const inner = parsed?.error ?? parsed;
+      if (inner && typeof inner === "object") {
+        if (typeof inner.code === "number") code = inner.code;
+        if (typeof inner.status === "string") apiStatus = inner.status;
+        if (typeof inner.message === "string") message = inner.message;
+      }
+    } catch {
+      // Keep original message if not valid JSON
+    }
+  }
+
+  return { code, apiStatus, message };
+}
+
+async function generateWithModel(
   ai: GoogleGenAI,
-  contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>
+  model: string,
+  contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>,
+  useLowThinking: boolean
 ) {
-  const maxAttempts = 3;
+  const maxAttempts = 2;
   let lastError: unknown;
 
   for (let attempt = 1; attempt <= maxAttempts; attempt++) {
     try {
       return await ai.models.generateContent({
-        model: "gemini-4-hydrogen",
+        model,
         contents,
         config: {
           systemInstruction: SYSTEM_INSTRUCTION,
-          thinkingConfig: {
-            thinkingLevel: ThinkingLevel.LOW,
-          },
+          ...(useLowThinking
+            ? { thinkingConfig: { thinkingLevel: ThinkingLevel.LOW } }
+            : {}),
         },
       });
     } catch (err: any) {
       lastError = err;
-      const status = err?.status ?? err?.code;
-      const isTransient = status === 429 || status === 503 || status === 500;
+      const { code, apiStatus } = extractApiErrorInfo(err);
+      const isTransient =
+        code === 429 ||
+        code === 503 ||
+        code === 500 ||
+        apiStatus === "UNAVAILABLE" ||
+        apiStatus === "RESOURCE_EXHAUSTED";
       if (!isTransient || attempt === maxAttempts) {
         throw err;
       }
-      await new Promise((resolve) => setTimeout(resolve, 400 * Math.pow(2, attempt - 1)));
+      await new Promise((resolve) => setTimeout(resolve, 350 * attempt));
     }
   }
 
   throw lastError;
+}
+
+async function generateWithRetry(
+  ai: GoogleGenAI,
+  contents: Array<{ role: "user" | "model"; parts: Array<{ text: string }> }>
+) {
+  try {
+    return await generateWithModel(ai, "gemini-4-hydrogen", contents, true);
+  } catch (err: any) {
+    const { code, apiStatus } = extractApiErrorInfo(err);
+    const shouldFallback =
+      code === 503 ||
+      code === 500 ||
+      code === 429 ||
+      apiStatus === "UNAVAILABLE" ||
+      apiStatus === "RESOURCE_EXHAUSTED";
+    if (!shouldFallback) {
+      throw err;
+    }
+    return await generateWithModel(ai, "gemini-3.1-flash-lite", contents, false);
+  }
 }
 
 app.get("/api/health", (_req, res) => {
@@ -247,29 +307,39 @@ app.post("/api/chat", async (req, res) => {
     res.json({ reply });
   } catch (error: any) {
     console.error("Chat API error:", error);
-    const statusCode = Number(error?.status) || 500;
-    const rawMessage = String(error?.message || "");
+    const { code, apiStatus, message: rawMessage } = extractApiErrorInfo(error);
 
     if (
-      statusCode === 400 ||
-      statusCode === 403 ||
+      code === 400 ||
+      code === 403 ||
       rawMessage.includes("API_KEY_INVALID") ||
       rawMessage.includes("PERMISSION_DENIED")
     ) {
-      return res.status(statusCode === 403 ? 403 : 400).json({
+      return res.status(code === 403 ? 403 : 400).json({
         error:
           "The Gemini API key appears invalid or lacks permission. Please verify it in Settings > Secrets.",
       });
     }
 
-    if (statusCode === 429 || rawMessage.includes("RESOURCE_EXHAUSTED")) {
+    if (
+      code === 429 ||
+      apiStatus === "RESOURCE_EXHAUSTED" ||
+      rawMessage.includes("RESOURCE_EXHAUSTED")
+    ) {
       return res.status(429).json({
         error:
           "Sajji AI is getting lots of requests right now. Please try again in a few seconds.",
       });
     }
 
-    if (statusCode === 404 || rawMessage.includes("NOT_FOUND")) {
+    if (code === 503 || apiStatus === "UNAVAILABLE") {
+      return res.status(503).json({
+        error:
+          "Sajji AI is temporarily busy due to high demand. Please try again in a moment.",
+      });
+    }
+
+    if (code === 404 || apiStatus === "NOT_FOUND" || rawMessage.includes("NOT_FOUND")) {
       return res.status(502).json({
         error: "The configured AI model is currently unavailable.",
       });

@@ -153,7 +153,7 @@ export function ReservationSection() {
                     min={todayMin}
                     value={date}
                     onChange={(e) => setDate(e.target.value)}
-                    className="min-h-[44px] w-full rounded-[8px] border border-[#F5EBDD]/15 bg-[#14100E] px-3.5 text-sm text-[#F5EBDD] focus:border-[#F2A71B] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-[8px] border border-[#F5EBDD]/15 bg-[#14100E] px-3.5 text-sm text-[#F5EBDD] [color-scheme:dark] focus:border-[#F2A71B] focus:outline-none"
                   />
                   {errors.date && (
                     <p role="alert" className="mt-1 text-xs text-[#F2A71B]">
@@ -174,7 +174,7 @@ export function ReservationSection() {
                     type="time"
                     value={time}
                     onChange={(e) => setTime(e.target.value)}
-                    className="min-h-[44px] w-full rounded-[8px] border border-[#F5EBDD]/15 bg-[#14100E] px-3.5 text-sm text-[#F5EBDD] focus:border-[#F2A71B] focus:outline-none"
+                    className="min-h-[44px] w-full rounded-[8px] border border-[#F5EBDD]/15 bg-[#14100E] px-3.5 text-sm text-[#F5EBDD] [color-scheme:dark] focus:border-[#F2A71B] focus:outline-none"
                   />
                   {errors.time && (
                     <p role="alert" className="mt-1 text-xs text-[#F2A71B]">

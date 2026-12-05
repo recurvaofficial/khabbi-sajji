@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { ExternalLink, X } from "lucide-react";
 import { SITE_CONFIG } from "../config/config.js";
 import { SmartImage } from "./SmartImage";
@@ -10,6 +10,15 @@ export function GallerySection() {
   const instagram = SITE_CONFIG.socials[0];
   const selectedItem =
     lightboxIdx !== null ? SITE_CONFIG.gallery[lightboxIdx] : null;
+
+  useEffect(() => {
+    if (lightboxIdx === null) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setLightboxIdx(null);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [lightboxIdx]);
 
   return (
     <section

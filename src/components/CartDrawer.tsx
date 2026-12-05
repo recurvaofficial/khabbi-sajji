@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { motion, AnimatePresence, useReducedMotion } from "motion/react";
 import { X, Plus, Minus, Trash2, ShoppingBag, MessageCircle } from "lucide-react";
 import {
@@ -59,7 +59,20 @@ export function CartDrawer({
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedUrl, setSubmittedUrl] = useState<string | null>(null);
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [open, onClose]);
+
   const subtotal = calculateCartSubtotal(items);
+
+  const clearSubmission = () => {
+    setSubmittedUrl(null);
+  };
 
   const handleCheckout = (e: React.FormEvent) => {
     e.preventDefault();
@@ -67,17 +80,17 @@ export function CartDrawer({
 
     if (!name.trim()) {
       setErrorMsg("Please enter your name.");
-      setSubmittedUrl(null);
+      clearSubmission();
       return;
     }
     if (!validatePakistaniPhone(phone)) {
       setErrorMsg("Please enter a valid mobile number (e.g. 03XX-XXXXXXX).");
-      setSubmittedUrl(null);
+      clearSubmission();
       return;
     }
     if (orderType === "Delivery" && !address.trim()) {
       setErrorMsg("Please enter your delivery address.");
-      setSubmittedUrl(null);
+      clearSubmission();
       return;
     }
 
@@ -167,7 +180,7 @@ export function CartDrawer({
                         <button
                           type="button"
                           onClick={() => {
-                            setSubmittedUrl(null);
+                            clearSubmission();
                             onUpdateQty(item.id, -1);
                           }}
                           aria-label={`Decrease quantity of ${item.name}`}
@@ -181,7 +194,7 @@ export function CartDrawer({
                         <button
                           type="button"
                           onClick={() => {
-                            setSubmittedUrl(null);
+                            clearSubmission();
                             onUpdateQty(item.id, 1);
                           }}
                           aria-label={`Increase quantity of ${item.name}`}
@@ -192,7 +205,7 @@ export function CartDrawer({
                         <button
                           type="button"
                           onClick={() => {
-                            setSubmittedUrl(null);
+                            clearSubmission();
                             onRemoveItem(item.id);
                           }}
                           aria-label={`Remove ${item.name}`}
@@ -208,7 +221,7 @@ export function CartDrawer({
                     <button
                       type="button"
                       onClick={() => {
-                        setSubmittedUrl(null);
+                        clearSubmission();
                         onClearCart();
                       }}
                       className="min-h-[44px] px-2 text-xs font-medium text-[#F5EBDD]/65 hover:text-[#F5EBDD] cursor-pointer"
@@ -241,7 +254,7 @@ export function CartDrawer({
                         onClick={() => {
                           setOrderType(type);
                           setErrorMsg(null);
-                          setSubmittedUrl(null);
+                          clearSubmission();
                         }}
                         className={`min-h-[44px] rounded-[8px] text-xs font-semibold transition-colors cursor-pointer ${
                           active
@@ -266,7 +279,7 @@ export function CartDrawer({
                       value={name}
                       onChange={(e) => {
                         setName(e.target.value);
-                        setSubmittedUrl(null);
+                        clearSubmission();
                       }}
                       placeholder="Your name"
                       className="min-h-[44px] w-full rounded-[8px] border border-[#F5EBDD]/15 bg-[#14100E] px-3.5 text-sm text-[#F5EBDD] placeholder:text-[#F5EBDD]/40 focus:border-[#F2A71B] focus:outline-none"
@@ -282,7 +295,7 @@ export function CartDrawer({
                       value={phone}
                       onChange={(e) => {
                         setPhone(e.target.value);
-                        setSubmittedUrl(null);
+                        clearSubmission();
                       }}
                       placeholder="03XX-XXXXXXX"
                       className="min-h-[44px] w-full rounded-[8px] border border-[#F5EBDD]/15 bg-[#14100E] px-3.5 text-sm text-[#F5EBDD] placeholder:text-[#F5EBDD]/40 focus:border-[#F2A71B] focus:outline-none"
@@ -302,7 +315,7 @@ export function CartDrawer({
                       onChange={(e) => {
                         setAddress(e.target.value);
                         setErrorMsg(null);
-                        setSubmittedUrl(null);
+                        clearSubmission();
                       }}
                       placeholder="House / Street / Block in Bahria Orchard"
                       className="min-h-[44px] w-full rounded-[8px] border border-[#F5EBDD]/15 bg-[#14100E] px-3.5 text-sm text-[#F5EBDD] placeholder:text-[#F5EBDD]/40 focus:border-[#F2A71B] focus:outline-none"
@@ -320,7 +333,7 @@ export function CartDrawer({
                       onChange={(e) => {
                         setNote(e.target.value);
                         setErrorMsg(null);
-                        setSubmittedUrl(null);
+                        clearSubmission();
                       }}
                       placeholder={
                         orderType === "Dine-in"

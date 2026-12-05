@@ -30,6 +30,15 @@ export function ChatBot() {
     }
   }, [isOpen, messages]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setIsOpen(false);
+    };
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [isOpen]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!input.trim() || loading) return;
@@ -60,13 +69,13 @@ export function ChatBot() {
       } catch {
         if (res.status === 404) {
           throw new Error(
-            "Sajji AI requires the full-stack server running (/api/chat returned 404). It won't respond on static-only hosting."
+            "Sajji AI isn't available on this static preview right now."
           );
         }
         throw new Error(
           res.ok
             ? "Unexpected response format from server."
-            : `Server error (${res.status}).`
+            : `Unable to reach Sajji AI (${res.status}).`
         );
       }
 
@@ -74,7 +83,7 @@ export function ChatBot() {
         if (res.status === 404) {
           throw new Error(
             data.error ||
-              "Sajji AI requires the full-stack server running (/api/chat returned 404)."
+              "Sajji AI isn't available on this static preview right now."
           );
         }
         throw new Error(data.error || `Request failed (${res.status}).`);
@@ -125,7 +134,7 @@ export function ChatBot() {
           role="dialog"
           aria-modal="true"
           aria-label="Sajji AI Assistant"
-          className="fixed bottom-20 left-4 z-50 flex h-[480px] w-[92vw] max-w-[380px] flex-col overflow-hidden rounded-[12px] border border-[#F5EBDD]/20 bg-[#1C1714] shadow-2xl"
+          className="fixed bottom-20 left-4 z-[60] flex h-[460px] max-h-[calc(100dvh-6.5rem)] w-[calc(100vw-2rem)] max-w-[380px] flex-col overflow-hidden rounded-[12px] border border-[#F5EBDD]/20 bg-[#1C1714] shadow-2xl"
         >
           {/* Header */}
           <div className="flex items-center justify-between border-b border-[#F5EBDD]/10 bg-[#14100E] px-4 py-3">
