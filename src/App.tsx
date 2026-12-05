@@ -87,6 +87,24 @@ export default function App() {
     return () => observer.disconnect();
   }, []);
 
+  useEffect(() => {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      const hashId = window.location.hash.replace("#", "");
+      const targetId = hashId || (params.get("mode") === "dinein" ? "menu" : "");
+      if (!targetId) return;
+      const timer = window.setTimeout(() => {
+        const target = document.getElementById(targetId);
+        if (!target) return;
+        const top = target.getBoundingClientRect().top + window.scrollY - 64;
+        window.scrollTo({ top: Math.max(0, top), behavior: "auto" });
+      }, 100);
+      return () => window.clearTimeout(timer);
+    } catch {
+      // Ignore URL parsing errors
+    }
+  }, []);
+
   const scrollToSection = (sectionId: string) => {
     const target = document.getElementById(sectionId);
     if (!target) return;

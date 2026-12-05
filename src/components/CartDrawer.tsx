@@ -21,6 +21,26 @@ interface CartDrawerProps {
   onClearCart: () => void;
 }
 
+function getInitialOrderContext(): { orderType: OrderType; note: string } {
+  if (typeof window === "undefined") {
+    return { orderType: "Delivery", note: "" };
+  }
+  try {
+    const params = new URLSearchParams(window.location.search);
+    const mode = params.get("mode")?.toLowerCase();
+    const table = params.get("table")?.trim().slice(0, 20);
+    if (mode === "dinein") {
+      return {
+        orderType: "Dine-in",
+        note: table ? `Table ${table}` : "",
+      };
+    }
+  } catch {
+    // Ignore URL parsing errors
+  }
+  return { orderType: "Delivery", note: "" };
+}
+
 export function CartDrawer({
   open,
   items,
@@ -30,11 +50,12 @@ export function CartDrawer({
   onClearCart,
 }: CartDrawerProps) {
   const prefersReduced = useReducedMotion();
-  const [orderType, setOrderType] = useState<OrderType>("Delivery");
+  const initialContext = getInitialOrderContext();
+  const [orderType, setOrderType] = useState<OrderType>(initialContext.orderType);
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [note, setNote] = useState("");
+  const [note, setNote] = useState(initialContext.note);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedUrl, setSubmittedUrl] = useState<string | null>(null);
 

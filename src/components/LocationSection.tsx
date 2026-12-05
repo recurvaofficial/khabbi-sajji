@@ -1,5 +1,6 @@
 import { Clock, MapPin, MessageCircle, Navigation, Phone } from "lucide-react";
 import { SITE_CONFIG } from "../config/config.js";
+import { QrMenuCard } from "./QrMenuCard";
 
 export function LocationSection() {
   return (
@@ -99,6 +100,8 @@ export function LocationSection() {
             />
           </div>
         </div>
+
+        <QrMenuCard />
       </div>
     </section>
   );

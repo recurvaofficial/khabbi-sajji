@@ -4,6 +4,7 @@ import { MessageSquare, X, Send, Bot, User, Sparkles } from "lucide-react";
 interface Message {
   role: "user" | "assistant";
   content: string;
+  skipHistory?: boolean;
 }
 
 export function ChatBot() {
@@ -12,6 +13,7 @@ export function ChatBot() {
     {
       role: "assistant",
       content: "Assalam-o-Alaikum! Welcome to Khabbi Sajji. Ask me anything about our Balochi Sajji, BBQ, Thaals, or reservations!",
+      skipHistory: true,
     },
   ]);
   const [input, setInput] = useState("");
@@ -33,8 +35,13 @@ export function ChatBot() {
     if (!input.trim() || loading) return;
 
     const userMessage = input.trim();
+    const nextUserTurn: Message = { role: "user", content: userMessage };
+    const historyToSend = [...messages, nextUserTurn]
+      .filter((m) => !m.skipHistory)
+      .map(({ role, content }) => ({ role, content }));
+
     setInput("");
-    setMessages((prev) => [...prev, { role: "user", content: userMessage }]);
+    setMessages((prev) => [...prev, nextUserTurn]);
     setLoading(true);
 
     try {
@@ -42,25 +49,45 @@ export function ChatBot() {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
-          messages: [...messages, { role: "user", content: userMessage }],
+          messages: historyToSend,
         }),
       });
 
-      const data = await res.json();
+      const rawText = await res.text();
+      let data: { reply?: string; error?: string } = {};
+      try {
+        data = rawText ? JSON.parse(rawText) : {};
+      } catch {
+        throw new Error(
+          res.ok
+            ? "Unexpected response format from server."
+            : `Server error (${res.status}).`
+        );
+      }
+
       if (!res.ok) {
-        throw new Error(data.error || "Failed to get AI response");
+        throw new Error(data.error || `Request failed (${res.status}).`);
+      }
+
+      if (!data.reply) {
+        throw new Error("No reply received from Sajji AI.");
       }
 
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: data.reply },
+        { role: "assistant", content: data.reply! },
       ]);
     } catch (err: any) {
+      const detail =
+        err instanceof Error && err.message
+          ? err.message
+          : "Something went wrong connecting to Sajji AI.";
       setMessages((prev) => [
         ...prev,
         {
           role: "assistant",
-          content: "Sorry, I encountered an error. You can also reach us directly on WhatsApp at 0325-8848373!",
+          content: `${detail} You can also reach us directly on WhatsApp at 0325-8848373!`,
+          skipHistory: true,
         },
       ]);
     } finally {

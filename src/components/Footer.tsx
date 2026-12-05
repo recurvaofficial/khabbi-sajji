@@ -54,6 +54,7 @@ export function Footer({ onNavigate }: FooterProps) {
                 { id: "gallery", label: "Gallery" },
                 { id: "reservation", label: "Reserve" },
                 { id: "contact", label: "Location" },
+                { id: "qr-menu", label: "QR Code" },
                 { id: "faq", label: "FAQ" },
               ].map((item) => (
                 <li key={item.id}>
