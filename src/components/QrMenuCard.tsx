@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import QRCode from "qrcode";
 import { Check, Copy, Download, Globe, QrCode } from "lucide-react";
 import { SITE_CONFIG } from "../config/config.js";
+import { sanitizePublicHttpUrl } from "../utils/orderLogic";
 
 function getDefaultPublicUrl(): { url: string; isDevPreview: boolean } {
   if (typeof window === "undefined" || !window.location?.origin) {
@@ -14,7 +15,11 @@ function getDefaultPublicUrl(): { url: string; isDevPreview: boolean } {
       isDevPreview: true,
     };
   }
-  return { url: origin, isDevPreview: false };
+  const safeOrigin = sanitizePublicHttpUrl(origin);
+  return {
+    url: safeOrigin || "https://khabbisajji.pk",
+    isDevPreview: false,
+  };
 }
 
 export function QrMenuCard() {
@@ -23,11 +28,18 @@ export function QrMenuCard() {
   const [qrDataUrl, setQrDataUrl] = useState<string>("");
   const [copied, setCopied] = useState(false);
 
-  const normalizedUrl = qrUrl.trim() || initial.url;
+  const rawTrimmed = qrUrl.trim();
+  const validatedUrl = sanitizePublicHttpUrl(rawTrimmed || initial.url);
+  const urlInvalid = rawTrimmed.length > 0 && validatedUrl === null;
 
   useEffect(() => {
+    if (!validatedUrl) {
+      setQrDataUrl("");
+      return;
+    }
+
     let active = true;
-    QRCode.toDataURL(normalizedUrl, {
+    QRCode.toDataURL(validatedUrl, {
       width: 480,
       margin: 2,
       errorCorrectionLevel: "M",
@@ -46,11 +58,12 @@ export function QrMenuCard() {
     return () => {
       active = false;
     };
-  }, [normalizedUrl]);
+  }, [validatedUrl]);
 
   const handleCopy = async () => {
+    if (!validatedUrl) return;
     try {
-      await navigator.clipboard.writeText(normalizedUrl);
+      await navigator.clipboard.writeText(validatedUrl);
       setCopied(true);
       setTimeout(() => setCopied(false), 2000);
     } catch {
@@ -59,6 +72,7 @@ export function QrMenuCard() {
   };
 
   const handleDownloadCard = async () => {
+    if (!validatedUrl) return;
     try {
       const canvas = document.createElement("canvas");
       canvas.width = 720;
@@ -95,7 +109,7 @@ export function QrMenuCard() {
 
       // QR Code Card
       const qrCanvas = document.createElement("canvas");
-      await QRCode.toCanvas(qrCanvas, normalizedUrl, {
+      await QRCode.toCanvas(qrCanvas, validatedUrl, {
         width: 440,
         margin: 2,
         errorCorrectionLevel: "M",
@@ -172,23 +186,31 @@ export function QrMenuCard() {
             <input
               id="qr-website-url"
               type="url"
+              maxLength={300}
               value={qrUrl}
               onChange={(e) => setQrUrl(e.target.value)}
               placeholder="https://your-live-website-url"
               className="min-h-[44px] w-full rounded-[8px] border border-[#F5EBDD]/15 bg-[#14100E] px-3.5 text-sm text-[#F5EBDD] placeholder:text-[#F5EBDD]/40 focus:border-[#F2A71B] focus:outline-none"
             />
-            {initial.isDevPreview && (
-              <p className="text-xs leading-relaxed text-[#F5EBDD]/65">
-                Paste your live website domain above if you want printed QR cards to point to a custom URL.
+            {urlInvalid ? (
+              <p role="alert" className="text-xs leading-relaxed text-[#F2A71B]">
+                Please enter a valid https:// website URL.
               </p>
+            ) : (
+              initial.isDevPreview && (
+                <p className="text-xs leading-relaxed text-[#F5EBDD]/65">
+                  Paste your live website domain above if you want printed QR cards to point to a custom URL.
+                </p>
+              )
             )}
           </div>
 
           <div className="flex flex-wrap gap-2.5 pt-1">
             <button
               type="button"
+              disabled={!validatedUrl}
               onClick={handleDownloadCard}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#B3141B] px-4 py-2.5 text-sm font-semibold text-[#F5EBDD] hover:bg-[#961016] transition-colors cursor-pointer"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] bg-[#B3141B] px-4 py-2.5 text-sm font-semibold text-[#F5EBDD] hover:bg-[#961016] disabled:opacity-50 transition-colors cursor-pointer"
             >
               <Download className="h-4 w-4" aria-hidden="true" />
               <span>Download QR Card</span>
@@ -196,8 +218,9 @@ export function QrMenuCard() {
 
             <button
               type="button"
+              disabled={!validatedUrl}
               onClick={handleCopy}
-              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] border border-[#F5EBDD]/20 bg-[#14100E] px-4 py-2.5 text-sm font-semibold text-[#F5EBDD] hover:border-[#F2A71B] hover:text-[#F2A71B] transition-colors cursor-pointer"
+              className="inline-flex min-h-[44px] items-center justify-center gap-2 rounded-[8px] border border-[#F5EBDD]/20 bg-[#14100E] px-4 py-2.5 text-sm font-semibold text-[#F5EBDD] hover:border-[#F2A71B] hover:text-[#F2A71B] disabled:opacity-50 transition-colors cursor-pointer"
             >
               {copied ? (
                 <>
@@ -224,7 +247,7 @@ export function QrMenuCard() {
               />
             ) : (
               <div className="flex h-44 w-44 items-center justify-center text-xs font-semibold text-[#14100E] sm:h-48 sm:w-48">
-                Generating QR...
+                {urlInvalid ? "Enter valid https:// URL" : "Generating QR..."}
               </div>
             )}
             <p className="mt-2 font-heading text-xs font-extrabold uppercase tracking-wider text-[#14100E]">

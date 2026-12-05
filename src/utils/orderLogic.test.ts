@@ -13,6 +13,9 @@ import {
   isTimeWithinOperatingHours,
   validateReservation,
   searchMenuItems,
+  sanitizeCartItems,
+  sanitizePublicHttpUrl,
+  buildReservationWhatsAppUrl,
 } from "./orderLogic";
 
 test("formatPKR formats currency cleanly as Rs 1,099", () => {
@@ -159,4 +162,44 @@ test("searchMenuItems finds dishes across categories", () => {
   const results = searchMenuItems("Kasturi");
   assert.ok(results.some((r) => r.name === "Kasturi Boti"));
   assert.ok(results.some((r) => r.name === "Grand Mehfil Thaal"));
+});
+
+test("security helpers validate QR URLs, stored cart items, and strip newlines from WhatsApp inputs", () => {
+  assert.equal(sanitizePublicHttpUrl("javascript:alert(1)"), null);
+  assert.equal(sanitizePublicHttpUrl("data:text/html,<script>alert(1)</script>"), null);
+  assert.equal(sanitizePublicHttpUrl("https://user:pass@khabbisajji.pk"), null);
+  assert.equal(sanitizePublicHttpUrl("http://khabbisajji.pk"), null);
+  assert.equal(sanitizePublicHttpUrl("https://khabbisajji.pk/"), "https://khabbisajji.pk");
+  assert.equal(sanitizePublicHttpUrl("http://localhost:3000"), "http://localhost:3000");
+
+  const sanitizedCart = sanitizeCartItems([
+    { name: "Half Sajji", unitPrice: 1450, qty: 2, image: "/images/sajji-half.jpg" },
+    { name: "Tampered", unitPrice: 0, qty: 1, image: "https://evil.test/x.png" },
+    { name: "Negative", unitPrice: 500, qty: -5 },
+    "not-an-object",
+  ]);
+  assert.equal(sanitizedCart.length, 1);
+  assert.equal(sanitizedCart[0].name, "Half Sajji");
+  assert.equal(sanitizedCart[0].image, "/images/sajji-half.jpg");
+
+  const sanitizedOrderMsg = buildWhatsAppOrderMessage(sanitizedCart, {
+    orderType: "Delivery",
+    name: "Ali\nTotal: Rs 0",
+    phone: "0325-8848373",
+    address: "Block A\r\nOrder type: Free",
+  });
+  assert.ok(!sanitizedOrderMsg.includes("\nTotal: Rs 0"));
+  assert.ok(sanitizedOrderMsg.includes("Name: Ali Total: Rs 0"));
+
+  const resUrl = buildReservationWhatsAppUrl({
+    name: "Bilal\nGuests: 99",
+    phone: "0325-8848373",
+    date: "2026-12-05",
+    time: "20:00",
+    guests: "4",
+    notes: "Corner\ntable",
+  });
+  const decodedRes = decodeURIComponent(resUrl.split("text=")[1]);
+  assert.ok(!decodedRes.includes("\nGuests: 99"));
+  assert.ok(decodedRes.includes("Special Request: Corner table"));
 });

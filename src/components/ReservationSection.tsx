@@ -104,6 +104,8 @@ export function ReservationSection() {
                   <input
                     id="res-name"
                     type="text"
+                    maxLength={80}
+                    autoComplete="name"
                     value={name}
                     onChange={(e) => setName(e.target.value)}
                     placeholder="Your name"
@@ -126,6 +128,8 @@ export function ReservationSection() {
                   <input
                     id="res-phone"
                     type="tel"
+                    maxLength={20}
+                    autoComplete="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
                     placeholder="03XX-XXXXXXX"
@@ -217,6 +221,7 @@ export function ReservationSection() {
                 <input
                   id="res-notes"
                   type="text"
+                  maxLength={160}
                   value={notes}
                   onChange={(e) => setNotes(e.target.value)}
                   placeholder="Family seating or pre-order note"
@@ -224,12 +229,17 @@ export function ReservationSection() {
                 />
               </div>
 
-              <button
-                type="submit"
-                className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#B3141B] px-6 py-2.5 text-sm font-semibold text-[#F5EBDD] hover:bg-[#961016] transition-colors cursor-pointer"
-              >
-                Book via WhatsApp
-              </button>
+              <div className="flex flex-wrap items-center gap-3">
+                <button
+                  type="submit"
+                  className="inline-flex min-h-[44px] items-center justify-center rounded-[8px] bg-[#B3141B] px-6 py-2.5 text-sm font-semibold text-[#F5EBDD] hover:bg-[#961016] transition-colors cursor-pointer"
+                >
+                  Book via WhatsApp
+                </button>
+                <p className="text-xs text-[#F5EBDD]/60">
+                  Your details are not stored on our servers.
+                </p>
+              </div>
             </form>
           )}
         </div>

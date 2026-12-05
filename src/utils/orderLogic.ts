@@ -54,6 +54,76 @@ export function makeCartItemId(name: string, variant?: string): string {
     .replace(/[^a-z0-9_]+/g, "-");
 }
 
+export function sanitizeSingleLineText(raw: unknown, maxLength: number): string {
+  if (typeof raw !== "string") return "";
+  return raw
+    .replace(/[\r\n\t\u0000-\u001F\u007F]+/g, " ")
+    .replace(/\s{2,}/g, " ")
+    .trim()
+    .slice(0, maxLength);
+}
+
+export function sanitizePublicHttpUrl(raw: string): string | null {
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > 300) return null;
+  try {
+    const parsed = new URL(trimmed);
+    if (parsed.username || parsed.password) {
+      return null;
+    }
+    const isHttps = parsed.protocol === "https:";
+    const isLocalHttp =
+      parsed.protocol === "http:" &&
+      (parsed.hostname === "localhost" || parsed.hostname === "127.0.0.1");
+    if (!isHttps && !isLocalHttp) {
+      return null;
+    }
+    return parsed.toString().replace(/\/$/, "");
+  } catch {
+    return null;
+  }
+}
+
+export function sanitizeCartItems(raw: unknown): CartItem[] {
+  if (!Array.isArray(raw)) return [];
+  const valid: CartItem[] = [];
+
+  for (const entry of raw) {
+    if (!entry || typeof entry !== "object") continue;
+    const item = entry as Record<string, unknown>;
+    const name = sanitizeSingleLineText(item.name, 100);
+    const unitPrice = Number(item.unitPrice);
+    const qty = Number(item.qty);
+
+    if (!name || !Number.isFinite(unitPrice) || unitPrice <= 0 || unitPrice > 100000) {
+      continue;
+    }
+    if (!Number.isFinite(qty) || qty <= 0 || qty > 100) {
+      continue;
+    }
+
+    const variant = sanitizeSingleLineText(item.variant, 60) || undefined;
+    const unitLabel = item.unitLabel === "kg" ? "kg" : undefined;
+    const rawImage = typeof item.image === "string" ? item.image.trim() : "";
+    const image =
+      rawImage.startsWith("/images/") && !rawImage.includes("..")
+        ? rawImage
+        : undefined;
+
+    valid.push({
+      id: makeCartItemId(name, variant),
+      name,
+      variant,
+      unitLabel,
+      unitPrice: Math.round(unitPrice),
+      qty: Number(qty.toFixed(2)),
+      image,
+    });
+  }
+
+  return valid;
+}
+
 export function addItemToCart(
   cart: CartItem[],
   incoming: Omit<CartItem, "id">
@@ -63,7 +133,7 @@ export function addItemToCart(
   if (existing) {
     return cart.map((item) =>
       item.id === id
-        ? { ...item, qty: Number((item.qty + incoming.qty).toFixed(2)) }
+        ? { ...item, qty: Math.min(100, Number((item.qty + incoming.qty).toFixed(2))) }
         : item
     );
   }
@@ -79,7 +149,7 @@ export function updateCartItemQty(
     .map((item) => {
       if (item.id !== id) return item;
       const step = item.unitLabel === "kg" ? delta * 0.5 : delta;
-      const nextQty = Number((item.qty + step).toFixed(2));
+      const nextQty = Math.min(100, Number((item.qty + step).toFixed(2)));
       return { ...item, qty: nextQty };
     })
     .filter((item) => item.qty > 0);
@@ -108,15 +178,17 @@ export function buildWhatsAppOrderMessage(
   const lines = items.map((item) => {
     const qtyText =
       item.unitLabel === "kg" ? `${item.qty}kg` : `${item.qty}x`;
-    const variantText = item.variant ? ` (${item.variant})` : "";
+    const safeName = sanitizeSingleLineText(item.name, 100);
+    const safeVariant = sanitizeSingleLineText(item.variant, 60);
+    const variantText = safeVariant ? ` (${safeVariant})` : "";
     const lineTotal = formatPKR(item.unitPrice * item.qty);
-    return `• ${qtyText} ${item.name}${variantText} – ${lineTotal}`;
+    return `• ${qtyText} ${safeName}${variantText} – ${lineTotal}`;
   });
 
   const total = formatPKR(calculateCartSubtotal(items));
-  const customerName = customer.name.trim() || "Guest";
-  const customerPhone = customer.phone.trim() || "Not provided";
-  const note = customer.note?.trim();
+  const customerName = sanitizeSingleLineText(customer.name, 80) || "Guest";
+  const customerPhone = sanitizeSingleLineText(customer.phone, 20) || "Not provided";
+  const note = sanitizeSingleLineText(customer.note, 140);
 
   if (customer.orderType === "Dine-in") {
     const msg = [
@@ -148,7 +220,8 @@ export function buildWhatsAppOrderMessage(
     return msg.join("\n");
   }
 
-  const customerAddress = customer.address.trim() || "Not provided";
+  const customerAddress =
+    sanitizeSingleLineText(customer.address, 200) || "Not provided";
   return [
     "Hello Khabbi Sajji! I'd like to place a Delivery order:",
     ...lines,
@@ -237,16 +310,23 @@ export function validateReservation(
 }
 
 export function buildReservationWhatsAppUrl(input: ReservationInput): string {
+  const safeName = sanitizeSingleLineText(input.name, 80);
+  const safePhone = sanitizeSingleLineText(input.phone, 20);
+  const safeDate = sanitizeSingleLineText(input.date, 20);
+  const safeTime = sanitizeSingleLineText(input.time, 20);
+  const safeGuests = sanitizeSingleLineText(input.guests, 10);
+  const safeNotes = sanitizeSingleLineText(input.notes, 160);
+
   const lines = [
     "Hello Khabbi Sajji! I'd like to reserve a table:",
-    `Name: ${input.name.trim()}`,
-    `Phone: ${input.phone.trim()}`,
-    `Date: ${input.date}`,
-    `Time: ${input.time}`,
-    `Guests: ${input.guests}`,
+    `Name: ${safeName}`,
+    `Phone: ${safePhone}`,
+    `Date: ${safeDate}`,
+    `Time: ${safeTime}`,
+    `Guests: ${safeGuests}`,
   ];
-  if (input.notes && input.notes.trim()) {
-    lines.push(`Special Request: ${input.notes.trim()}`);
+  if (safeNotes) {
+    lines.push(`Special Request: ${safeNotes}`);
   }
   return `https://wa.me/${SITE_CONFIG.contact.whatsappNumber}?text=${encodeURIComponent(
     lines.join("\n")

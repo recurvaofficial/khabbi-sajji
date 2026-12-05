@@ -6,6 +6,7 @@ import {
   addItemToCart,
   getCartTotalCount,
   removeCartItem,
+  sanitizeCartItems,
   updateCartItemQty,
 } from "./utils/orderLogic";
 import { Navbar } from "./components/Navbar";
@@ -20,7 +21,6 @@ import { Footer } from "./components/Footer";
 import { CartDrawer } from "./components/CartDrawer";
 import { FloatingControls } from "./components/FloatingControls";
 import { LoadingScreen } from "./components/LoadingScreen";
-import { ChatBot } from "./components/ChatBot";
 
 const CART_STORAGE_KEY = "khabbi_sajji_cart_v1";
 
@@ -29,7 +29,7 @@ function loadInitialCart(): CartItem[] {
     const raw = window.localStorage.getItem(CART_STORAGE_KEY);
     if (!raw) return [];
     const parsed = JSON.parse(raw);
-    return Array.isArray(parsed) ? parsed : [];
+    return sanitizeCartItems(parsed);
   } catch {
     return [];
   }
@@ -89,9 +89,7 @@ export default function App() {
 
   useEffect(() => {
     try {
-      const params = new URLSearchParams(window.location.search);
-      const hashId = window.location.hash.replace("#", "");
-      const targetId = hashId || (params.get("mode") === "dinein" ? "menu" : "");
+      const targetId = window.location.hash.replace("#", "").trim();
       if (!targetId) return;
       const timer = window.setTimeout(() => {
         const target = document.getElementById(targetId);
@@ -101,7 +99,7 @@ export default function App() {
       }, 100);
       return () => window.clearTimeout(timer);
     } catch {
-      // Ignore URL parsing errors
+      // Ignore hash parsing errors
     }
   }, []);
 
@@ -189,7 +187,6 @@ export default function App() {
         />
 
         <FloatingControls />
-        <ChatBot />
       </div>
     </MotionConfig>
   );

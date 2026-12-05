@@ -21,26 +21,6 @@ interface CartDrawerProps {
   onClearCart: () => void;
 }
 
-function getInitialOrderContext(): { orderType: OrderType; note: string } {
-  if (typeof window === "undefined") {
-    return { orderType: "Delivery", note: "" };
-  }
-  try {
-    const params = new URLSearchParams(window.location.search);
-    const mode = params.get("mode")?.toLowerCase();
-    const table = params.get("table")?.trim().slice(0, 20);
-    if (mode === "dinein") {
-      return {
-        orderType: "Dine-in",
-        note: table ? `Table ${table}` : "",
-      };
-    }
-  } catch {
-    // Ignore URL parsing errors
-  }
-  return { orderType: "Delivery", note: "" };
-}
-
 export function CartDrawer({
   open,
   items,
@@ -50,12 +30,11 @@ export function CartDrawer({
   onClearCart,
 }: CartDrawerProps) {
   const prefersReduced = useReducedMotion();
-  const initialContext = getInitialOrderContext();
-  const [orderType, setOrderType] = useState<OrderType>(initialContext.orderType);
+  const [orderType, setOrderType] = useState<OrderType>("Delivery");
   const [name, setName] = useState("");
   const [phone, setPhone] = useState("");
   const [address, setAddress] = useState("");
-  const [note, setNote] = useState(initialContext.note);
+  const [note, setNote] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [submittedUrl, setSubmittedUrl] = useState<string | null>(null);
 
@@ -78,7 +57,7 @@ export function CartDrawer({
     e.preventDefault();
     if (items.length === 0) return;
 
-    if (!name.trim()) {
+    if (name.trim().length < 2) {
       setErrorMsg("Please enter your name.");
       clearSubmission();
       return;
@@ -276,6 +255,8 @@ export function CartDrawer({
                     <input
                       id="cart-name"
                       type="text"
+                      maxLength={80}
+                      autoComplete="name"
                       value={name}
                       onChange={(e) => {
                         setName(e.target.value);
@@ -292,6 +273,8 @@ export function CartDrawer({
                     <input
                       id="cart-phone"
                       type="tel"
+                      maxLength={20}
+                      autoComplete="tel"
                       value={phone}
                       onChange={(e) => {
                         setPhone(e.target.value);
@@ -311,6 +294,8 @@ export function CartDrawer({
                     <input
                       id="cart-address"
                       type="text"
+                      maxLength={200}
+                      autoComplete="street-address"
                       value={address}
                       onChange={(e) => {
                         setAddress(e.target.value);
@@ -329,6 +314,7 @@ export function CartDrawer({
                     <input
                       id="cart-note"
                       type="text"
+                      maxLength={140}
                       value={note}
                       onChange={(e) => {
                         setNote(e.target.value);
@@ -377,6 +363,9 @@ export function CartDrawer({
                     <span>Prepare {orderType} Order</span>
                   </button>
                 )}
+                <p className="text-center text-[11px] text-[#F5EBDD]/55">
+                  Details stay in your browser and are only sent to WhatsApp when you tap send.
+                </p>
               </form>
             )}
           </motion.aside>
