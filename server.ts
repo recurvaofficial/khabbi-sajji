@@ -1,11 +1,15 @@
 import express from "express";
 import { GoogleGenAI, ThinkingLevel } from "@google/genai";
-import viteExpress from "vite-express";
 import dotenv from "dotenv";
+import path from "path";
+import { fileURLToPath } from "url";
 import { MENU } from "./src/config/menu.js";
 import { SITE_CONFIG } from "./src/config/config.js";
 
 dotenv.config();
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
 
 const app = express();
 app.use(express.json());
@@ -277,7 +281,36 @@ app.post("/api/chat", async (req, res) => {
   }
 });
 
-const port = Number(process.env.PORT) || 3000;
-viteExpress.listen(app, port, () => {
-  console.log(`Server is running on http://localhost:${port}`);
+app.use("/api", (_req, res) => {
+  res.status(404).json({ error: "API endpoint not found." });
+});
+
+async function startServer() {
+  const port = Number(process.env.PORT) || 3000;
+
+  if (process.env.NODE_ENV !== "production") {
+    const { createServer: createViteServer } = await import("vite");
+    const vite = await createViteServer({
+      server: { middlewareMode: true },
+      appType: "spa",
+    });
+    app.use(vite.middlewares);
+  } else {
+    const distDir = path.basename(__dirname) === "dist"
+      ? __dirname
+      : path.resolve(__dirname, "dist");
+    app.use(express.static(distDir));
+    app.get("*", (_req, res) => {
+      res.sendFile(path.join(distDir, "index.html"));
+    });
+  }
+
+  app.listen(port, "0.0.0.0", () => {
+    console.log(`Server is running on http://localhost:${port}`);
+  });
+}
+
+startServer().catch((err) => {
+  console.error("Failed to start server:", err);
+  process.exit(1);
 });

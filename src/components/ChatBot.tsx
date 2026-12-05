@@ -58,6 +58,11 @@ export function ChatBot() {
       try {
         data = rawText ? JSON.parse(rawText) : {};
       } catch {
+        if (res.status === 404) {
+          throw new Error(
+            "Sajji AI requires the full-stack server running (/api/chat returned 404). It won't respond on static-only hosting."
+          );
+        }
         throw new Error(
           res.ok
             ? "Unexpected response format from server."
@@ -66,6 +71,12 @@ export function ChatBot() {
       }
 
       if (!res.ok) {
+        if (res.status === 404) {
+          throw new Error(
+            data.error ||
+              "Sajji AI requires the full-stack server running (/api/chat returned 404)."
+          );
+        }
         throw new Error(data.error || `Request failed (${res.status}).`);
       }
 
